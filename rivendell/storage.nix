@@ -26,7 +26,7 @@
     };
   };
 
-  # Alerts go to Discord (see alerts.nix).
+  # Alerts go to Pushover (see alerts.nix).
   services.smartd.enable = true;
   environment.systemPackages = [ pkgs.smartmontools ]; # smartctl, used by `just status`
 }
