@@ -32,7 +32,7 @@ Pools and datasets are created by hand and live in the pools themselves (propert
 
 ## Samba
 
-`rivendell/samba.nix` shares `/srv/data` (`tank/data`) as `\\rivendell\data` (macOS: `smb://rivendell/data`). Only `girodav` can connect, no guests. The Samba password is separate from the login password and lives in Samba's database, so set it by hand (lost on a fresh install):
+`rivendell/samba.nix` shares `/srv/data` (`tank/data`) as `\\rivendell\data` (macOS: it shows in Finder's Network sidebar via Avahi, or Cmd-K `smb://rivendell.local/data`). Only `girodav` can connect, no guests. The Samba password is separate from the login password and lives in Samba's database, so set it by hand (lost on a fresh install):
 
 ```bash
 sudo smbpasswd -a girodav
