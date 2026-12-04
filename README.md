@@ -30,6 +30,15 @@ Pools and datasets are created by hand and live in the pools themselves (propert
 - **Add a dataset:** `sudo zfs create -o mountpoint=/srv/<name> tank/<name>`, add it to the list above, and add a sanoid entry in `storage.nix` if it needs snapshots (sanoid alerts if a listed dataset doesn't exist).
 - Check the real state with `zfs get -s local,received all <dataset>`.
 
+## Samba
+
+`rivendell/samba.nix` shares `/srv/data` (`tank/data`) as `\\rivendell\data` (macOS: `smb://rivendell/data`). Only `girodav` can connect, no guests. The Samba password is separate from the login password and lives in Samba's database, so set it by hand (lost on a fresh install):
+
+```bash
+sudo smbpasswd -a girodav
+sudo chown girodav: /srv/data   # once; ownership is stored in the dataset
+```
+
 ## Day to day
 
 Run `just` to list the commands (`deploy`, `dry`, `status`).
