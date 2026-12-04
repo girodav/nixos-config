@@ -36,13 +36,13 @@ Run `just` to list the commands (`deploy`, `dry`, `status`).
 
 Roll back from the boot menu, with `sudo nixos-rebuild switch --rollback`, or by reverting the commit on `main`.
 
-## Alerts (Discord)
+## Alerts (Pushover)
 
-`rivendell/alerts.nix` posts drive problems (smartd), ZFS events and failed units (`nixos-upgrade`, `sanoid`, `zfs-scrub`, `smartd`) to a Discord webhook. The webhook URL is the secret and is not in this repo. Create it by hand on the host (lost on a fresh install):
+`rivendell/alerts.nix` sends drive problems (smartd), ZFS events and failed units (`nixos-upgrade`, `sanoid`, `zfs-scrub`, `smartd`) through Pushover. The app token and your user key are secrets and are not in this repo. Create them by hand on the host (lost on a fresh install):
 
 ```bash
-sudo install -m 0400 -o root /dev/stdin /etc/discord-webhook   # paste the URL, then Ctrl-D
-echo test | sudo alert-discord -s "alert test"                  # check it arrives
+sudo install -m 0400 -o root /dev/stdin /etc/pushover   # line 1: app token, line 2: user key, then Ctrl-D
+echo test | sudo alert -s "alert test"                   # check it arrives
 ```
 
 Without the file, alerts silently do nothing.

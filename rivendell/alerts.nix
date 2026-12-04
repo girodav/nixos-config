@@ -1,19 +1,25 @@
-# Discord alerts. The webhook URL is the secret: create /etc/discord-webhook by hand (root, 0400), see README.
+# Pushover alerts. The app token and user key are the secrets: create /etc/pushover by hand
+# (root, 0400, line 1 = app token, line 2 = user key), see README.
 { config, lib, pkgs, ... }:
 
 let
-  # Reads a mail-style message on stdin ("-s subject" optional) and posts it to Discord.
-  # Plugs into smartd and ZED, which think they are talking to a mailer. No webhook file: silently does nothing.
-  alert = pkgs.writeShellScriptBin "alert-discord" ''
+  # Reads a mail-style message on stdin ("-s subject" optional) and sends it through Pushover.
+  # Plugs into smartd and ZED, which think they are talking to a mailer. No /etc/pushover: silently does nothing.
+  # The secrets go through curl's config on stdin so they never show up in `ps`.
+  alert = pkgs.writeShellScriptBin "alert" ''
     subject=""
     while getopts "s:i:" o; do [ "$o" = s ] && subject=$OPTARG; done
     body=$(cat)
-    url=$(cat /etc/discord-webhook 2>/dev/null) || exit 0
-    msg="**${config.networking.hostName}** $subject"$'\n'"$body"
-    ${pkgs.curl}/bin/curl -fsS --max-time 10 -H 'Content-Type: application/json' \
-      -d "$(${pkgs.jq}/bin/jq -n --arg c "$msg" '{content: $c[0:1900]}')" "$url" >/dev/null || true
+    [ -n "$body" ] || body="(no details)"
+    { read -r app; read -r user; } 2>/dev/null < /etc/pushover || exit 0
+    title="${config.networking.hostName}: $subject"
+    printf 'data-urlencode = "token=%s"\ndata-urlencode = "user=%s"\n' "$app" "$user" \
+      | ${pkgs.curl}/bin/curl -fsS --max-time 10 --config - \
+        --data-urlencode "title=$(printf '%.250s' "$title")" \
+        --data-urlencode "message=$(printf '%.1000s' "$body")" \
+        https://api.pushover.net/1/messages.json >/dev/null || true
   '';
-  alertBin = "${alert}/bin/alert-discord";
+  alertBin = "${alert}/bin/alert";
 
   # Failed-unit alert: includes the last journal lines of the unit.
   alertUnit = pkgs.writeShellScript "alert-unit" ''
@@ -35,7 +41,7 @@ in
   # Drive problems.
   services.smartd.notifications.mail = {
     enable = true;
-    recipient = "root"; # ignored by alert-discord
+    recipient = "root"; # ignored by alert
     mailer = alertBin;
   };
 
