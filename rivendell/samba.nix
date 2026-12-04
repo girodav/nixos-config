@@ -11,16 +11,11 @@
     settings = {
       global = {
         "server min protocol" = "SMB3";
-        "map to guest" = "never";
       };
       data = {
         path = "/srv/data";
         "valid users" = "girodav";
         "read only" = "no";
-        browseable = "yes";
-        "guest ok" = "no";
-        "create mask" = "0664";
-        "directory mask" = "0775";
       };
     };
   };

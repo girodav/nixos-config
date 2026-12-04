@@ -20,8 +20,6 @@
       autoprune = true;
     };
     datasets = {
-      "fast" = { useTemplate = [ "default" ]; recursive = true; };
-      "fast/incus" = { autosnap = false; autoprune = false; recursive = true; }; # Incus manages its own snapshots
       "tank/data" = { useTemplate = [ "default" ]; recursive = true; };
     };
   };
