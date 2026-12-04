@@ -25,10 +25,10 @@ in
 
       datasets = {
         "fast".properties = pool "/fast";
-        "fast/incus".properties.mountpoint = "legacy";
+        "fast/incus".properties.mountpoint = "legacy"; # Incus mounts its datasets itself
 
         "tank".properties = pool "/tank";
-        "tank/data".properties.mountpoint = "legacy"; # mounted by fileSystems in storage.nix
+        "tank/data".properties.mountpoint = "/srv/data"; # ZFS mounts it itself at boot
       };
     };
   };

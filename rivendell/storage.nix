@@ -8,14 +8,6 @@
   boot.zfs.forceImportRoot = false;
   services.zfs.autoScrub.enable = true;
 
-  # Datasets are created by hand (see README); mounts are declared here. A dataset must have
-  # `mountpoint=legacy` before systemd mounts it; nofail keeps boot going until you have switched it.
-  fileSystems."/srv/data" = {
-    device = "tank/data";
-    fsType = "zfs";
-    options = [ "nofail" ];
-  };
-
   # Snapshots: declared here, no per-dataset ZFS properties needed.
   services.sanoid = {
     enable = true;

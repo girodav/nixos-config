@@ -16,11 +16,11 @@ NixOS config for `rivendell`, my all-in-one NAS, container and experiment home s
 
 ## ZFS
 
-Pools are created by hand; datasets and their properties are declared in `rivendell/datasets.nix` and applied at boot by [disko-zfs](https://github.com/numtide/disko-zfs). It creates datasets and sets/unsets properties, and never destroys datasets (it only prints the `zfs destroy` it would run). Mounts are declared in `rivendell/storage.nix`, snapshots (sanoid) too.
+Pools are created by hand; datasets and their properties are declared in `rivendell/datasets.nix` and applied at boot by [disko-zfs](https://github.com/numtide/disko-zfs). It creates datasets and sets/unsets properties, and never destroys datasets (it only prints the `zfs destroy` it would run). Datasets use native ZFS mountpoints, so ZFS mounts them at boot and there are no `fileSystems` entries. Snapshots (sanoid) are declared in `rivendell/storage.nix`.
 
 - Pools: `fast` (mirror of the two NVMe drives) and `tank`. A reinstall imports them (install step 3) and never creates them: disko only touches the boot disk. To build one from scratch: `sudo zpool create <pool> mirror /dev/disk/by-id/<disk1> /dev/disk/by-id/<disk2>`.
 - Anything below `fast/incus` belongs to Incus and is ignored by disko-zfs. `nixos:*` properties (written by NixOS on the pools) are ignored too.
-- **Add a dataset:** add it to `datasets.nix` (use `mountpoint = "legacy"` if you mount it), add a `fileSystems` entry in `storage.nix`, and a sanoid entry if it needs snapshots. Preview with `just deploy dry-activate` (prints what disko-zfs would run), then `just deploy test`, then reboot to apply.
+- **Add a dataset:** add it to `datasets.nix` with its `mountpoint`, and a sanoid entry in `storage.nix` if it needs snapshots. Preview with `just deploy dry-activate` (prints what disko-zfs would run), then `just deploy test`, then reboot to apply.
 - **Careful:** disko-zfs unsets any locally set property that a declaration doesn't list. When declaring an existing dataset, check `zfs get -s local,received all <dataset>` first.
 
 ## Day to day
