@@ -16,13 +16,12 @@ NixOS config for `rivendell`, my all-in-one NAS, container and experiment home s
 
 ## ZFS
 
-Pools are created and datasets are made by hand, then described here:
+Pools are created by hand; datasets and their properties are declared in `rivendell/datasets.nix` and applied at boot by [disko-zfs](https://github.com/numtide/disko-zfs). It creates datasets and sets/unsets properties, and never destroys datasets (it only prints the `zfs destroy` it would run). Mounts are declared in `rivendell/storage.nix`, snapshots (sanoid) too.
 
-- Pools: `fast` (mirror of the two NVMe drives) and `tank`. They already exist, so a reinstall imports them (step 3 above) and never creates them. Disko only touches the boot disk, so a reinstall can't wipe them. To build one from scratch: `sudo zpool create <pool> mirror /dev/disk/by-id/<disk1> /dev/disk/by-id/<disk2>` (use `ls -l /dev/disk/by-id` for the ids).
-- `fast/incus`: `sudo zfs create fast/incus`. Incus creates everything below it.
-- `tank/data`: mounted at `/srv/data` by `rivendell/storage.nix`. Switch it to a legacy mount once, by hand, so systemd can mount it: `sudo zfs unmount tank/data && sudo zfs set mountpoint=legacy tank/data`. Record the dataset's properties first with `zfs get -s local,received all tank/data`.
-- Snapshots are declared in `rivendell/storage.nix` (sanoid).
-- To add a dataset: `sudo zfs create -o <props> <pool>/<name>`, add a `fileSystems` entry for it, and add it to the sanoid datasets if it needs snapshots.
+- Pools: `fast` (mirror of the two NVMe drives) and `tank`. A reinstall imports them (install step 3) and never creates them: disko only touches the boot disk. To build one from scratch: `sudo zpool create <pool> mirror /dev/disk/by-id/<disk1> /dev/disk/by-id/<disk2>`.
+- Anything below `fast/incus` belongs to Incus and is ignored by disko-zfs. `nixos:*` properties (written by NixOS on the pools) are ignored too.
+- **Add a dataset:** add it to `datasets.nix` (use `mountpoint = "legacy"` if you mount it), add a `fileSystems` entry in `storage.nix`, and a sanoid entry if it needs snapshots. Preview with `just deploy dry-activate` (prints what disko-zfs would run), then `just deploy test`, then reboot to apply.
+- **Careful:** disko-zfs unsets any locally set property that a declaration doesn't list. When declaring an existing dataset, check `zfs get -s local,received all <dataset>` first.
 
 ## Day to day
 
