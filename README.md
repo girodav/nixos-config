@@ -16,12 +16,19 @@ NixOS config for `rivendell`, my all-in-one NAS, container and experiment home s
 
 ## ZFS
 
-Pools are created by hand; datasets and their properties are declared in `rivendell/datasets.nix` and applied at boot by [disko-zfs](https://github.com/numtide/disko-zfs). It creates datasets and sets/unsets properties, and never destroys datasets (it only prints the `zfs destroy` it would run). Datasets use native ZFS mountpoints, so ZFS mounts them at boot and there are no `fileSystems` entries. Snapshots (sanoid) are declared in `rivendell/storage.nix`.
+Pools and datasets are created by hand and live in the pools themselves (properties included), so a reinstall only needs the import in step 3. NixOS imports the pools at boot (`boot.zfs.extraPools`) and ZFS mounts the datasets natively, so there are no `fileSystems` entries. Scrubs, snapshots (sanoid) and alerts are declared in `rivendell/storage.nix`.
 
-- Pools: `fast` (mirror of the two NVMe drives) and `tank`. A reinstall imports them (install step 3) and never creates them: disko only touches the boot disk. To build one from scratch: `sudo zpool create <pool> mirror /dev/disk/by-id/<disk1> /dev/disk/by-id/<disk2>`.
-- Anything below `fast/incus` belongs to Incus and is ignored by disko-zfs. `nixos:*` properties (written by NixOS on the pools) are ignored too.
-- **Add a dataset:** add it to `datasets.nix` with its `mountpoint`, and a sanoid entry in `storage.nix` if it needs snapshots. Preview with `just deploy dry-activate` (prints what disko-zfs would run), then `just deploy test`, then reboot to apply.
-- **Careful:** disko-zfs unsets any locally set property that a declaration doesn't list. When declaring an existing dataset, check `zfs get -s local,received all <dataset>` first.
+- Pools: `fast` (mirror of the two NVMe drives) and `tank`. A reinstall never creates them: disko only touches the boot disk. From scratch: `sudo zpool create -o ashift=12 <pool> mirror /dev/disk/by-id/<disk1> /dev/disk/by-id/<disk2>`.
+- Current datasets (recreate with these if a pool is rebuilt):
+
+  ```bash
+  sudo zfs set compression=zstd atime=off xattr=sa acltype=posix fast tank
+  sudo zfs create -o mountpoint=legacy fast/incus   # Incus manages everything below it
+  sudo zfs create -o mountpoint=/srv/data tank/data
+  ```
+
+- **Add a dataset:** `sudo zfs create -o mountpoint=/srv/<name> tank/<name>`, add it to the list above, and add a sanoid entry in `storage.nix` if it needs snapshots (sanoid alerts if a listed dataset doesn't exist).
+- Check the real state with `zfs get -s local,received all <dataset>`.
 
 ## Day to day
 
