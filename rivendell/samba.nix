@@ -29,8 +29,10 @@
   services.avahi = {
     enable = true;
     nssmdns4 = true;
-    allowInterfaces = [ "br0" ]; # LAN only, not incusbr0
-    publish = { enable = true; addresses = true; };
+    settings = {
+      server.allow-interfaces = [ "br0" ]; # LAN only, not incusbr0
+      publish = { disable-publishing = false; publish-addresses = true; };
+    };
     extraServiceFiles.smb = ''
       <?xml version="1.0" standalone='no'?>
       <!DOCTYPE service-group SYSTEM "avahi-service.dtd">
