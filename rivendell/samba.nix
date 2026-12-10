@@ -1,7 +1,7 @@
 # SMB share for tank/data, readable and writable by one user only.
 # The Samba password is a secret and lives in Samba's own database: set it by hand with
 # `sudo smbpasswd -a girodav` (lost on a fresh install), see README.
-# Ownership of /srv/data lives in the dataset: `sudo chown girodav: /srv/data` once.
+# Ownership of /tank/data lives in the dataset: `sudo chown girodav: /tank/data` once.
 { ... }:
 
 {
@@ -13,7 +13,7 @@
         "server min protocol" = "SMB3";
       };
       data = {
-        path = "/srv/data";
+        path = "/tank/data";
         "valid users" = "girodav";
         "read only" = "no";
       };
