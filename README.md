@@ -1,6 +1,11 @@
 # NixOS config
 
-NixOS config for `rivendell`, my all-in-one NAS, container and experiment home server.
+NixOS config for my home servers:
+
+- `rivendell`: all-in-one NAS, container and experiment server.
+- `gondor`: N100 mini PC, one disk, only SSH access for now (`gondor/`).
+
+Shared bits (SSH, the `girodav` user, nix settings) are in `common.nix`. The `just` recipes target `rivendell` by default; use `just --set host gondor deploy` (or `install`, `dry`, `status`) for another host.
 
 ## Install (kexec via nixos-anywhere)
 

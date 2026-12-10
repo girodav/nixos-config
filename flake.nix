@@ -17,5 +17,12 @@
         ./rivendell/disko.nix
       ];
     };
+    nixosConfigurations.gondor = nixpkgs.lib.nixosSystem {
+      modules = [
+        disko.nixosModules.disko
+        ./gondor/configuration.nix
+        ./gondor/disko.nix
+      ];
+    };
   };
 }
