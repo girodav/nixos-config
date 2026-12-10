@@ -11,8 +11,11 @@ NixOS config for `rivendell`, my all-in-one NAS, container and experiment home s
    just install root@<ip>
    ```
 
-3. After first boot, import the existing pools once so the hostid matches: `sudo zpool import -f fast` and `sudo zpool import -f tank`.
-4. Create the Incus dataset if it doesn't exist: `sudo zfs create fast/incus`.
+3. After first boot, import the existing pools once so the hostid matches: `sudo zpool import -f fast` and `sudo zpool import -f tank`. (On a fresh install this has to be done by hand: until then boot-time units that need the pools fail once.)
+4. Create the Incus dataset if it doesn't exist (`sudo zfs create -o mountpoint=legacy fast/incus`), then re-run the Incus preseed, which failed at boot because `fast` wasn't imported yet: `sudo systemctl restart incus-preseed`.
+5. If a pool still doesn't import or a deploy fails with a ZFS key error, look for datasets left over from a previous system (e.g. TrueNAS) with `zfs get -r -t filesystem,volume -o name,property,value encryption,keystatus,keylocation fast tank` and remove the ones you don't need.
+6. Another system that imported the pool may have reset dataset properties. After any such detour, check `zfs get -r -s local,received mountpoint fast tank` before deploying.
+7. Recreate the secrets (see Alerts and Samba): `/etc/pushover` and the Samba password.
 
 ## ZFS
 
