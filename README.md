@@ -47,6 +47,26 @@ sudo smbpasswd -a girodav
 sudo chown girodav: /tank/data   # once; ownership is stored in the dataset
 ```
 
+## Login for the Incus UI (gondor)
+
+`gondor/idp.nix` runs [Pocket ID](https://pocket-id.org) (passkey-only OIDC provider) behind Caddy. Passkeys need real HTTPS, so set `domain` in that file to a name you own, point its A record at gondor's LAN IP, and change `dnsProvider` if your DNS isn't Cloudflare (the certificate comes from a DNS challenge; the box isn't reachable from the internet).
+
+Secrets are created by hand on gondor (lost on a fresh install):
+
+```bash
+sudo install -d -m 700 /var/lib/secrets
+openssl rand -base64 32 | sudo install -m 0400 -o root /dev/stdin /var/lib/secrets/pocket-id-encryption-key
+sudo install -m 0400 -o root /dev/stdin /var/lib/secrets/acme-dns   # CLOUDFLARE_DNS_API_TOKEN=<token>, then Ctrl-D
+```
+
+After deploying, open `https://<domain>/setup` to create your admin passkey, add an OIDC client for Incus (callback URL: `https://rivendell:8443/oidc/callback`; check Incus's OIDC docs for the exact value), then on rivendell:
+
+```bash
+incus config set oidc.issuer=https://<domain> oidc.client.id=<client id> oidc.audience=<client id>
+```
+
+Your existing Incus client certificate keeps working, so a down gondor does not lock you out.
+
 ## Day to day
 
 Run `just` to list the commands (`deploy`, `dry`, `status`).
