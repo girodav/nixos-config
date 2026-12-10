@@ -9,10 +9,15 @@ permissions:
 jobs:
   toplevel:
     runs-on: ubuntu-latest
+    env:
+      HOSTS: rivendell gondor # every host in flake.nix
     steps:
       - uses: actions/checkout@v4
       - uses: DeterminateSystems/nix-installer-action@main
-      - run: nix build --option abort-on-warn true -o head --print-build-logs .#nixosConfigurations.rivendell.config.system.build.toplevel
+      - run: |
+          for h in $HOSTS; do
+            nix build --option abort-on-warn true -o head-$h --print-build-logs .#nixosConfigurations.$h.config.system.build.toplevel
+          done
       # On PRs, also build the base and comment which packages changed.
       - if: github.event_name == 'pull_request'
         uses: actions/checkout@v4
@@ -20,10 +25,13 @@ jobs:
           ref: ${{ github.event.pull_request.base.sha }}
           path: base
       - if: github.event_name == 'pull_request'
-        run: nix build -o base-result ./base#nixosConfigurations.rivendell.config.system.build.toplevel
+        run: |
+          for h in $HOSTS; do
+            nix build -o base-$h ./base#nixosConfigurations.$h.config.system.build.toplevel || true # a new host has no base yet
+          done
       - if: github.event_name == 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          { echo '### Package changes (nvd)'; echo; echo '```'; nix run nixpkgs#nvd -- diff base-result head | head -c 60000; echo '```'; } > diff.md
+          { echo '### Package changes (nvd)'; for h in $HOSTS; do echo; echo "**$h**"; echo '```'; if [ -e base-$h ]; then nix run nixpkgs#nvd -- diff base-$h head-$h | head -c 30000; else echo "new host"; fi; echo '```'; done; } > diff.md
           gh pr comment ${{ github.event.pull_request.number }} --body-file diff.md --edit-last --create-if-none
