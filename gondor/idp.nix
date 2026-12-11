@@ -36,6 +36,13 @@ in
     };
   };
 
+  # Start only once the certificate exists: the acme module creates a self-signed one first, then
+  # swaps in the real one and reloads Caddy.
+  systemd.services.caddy = {
+    wants = [ "acme-${zone}.service" ];
+    after = [ "acme-${zone}.service" ];
+  };
+
   services.caddy = {
     enable = true;
     virtualHosts.${domain}.extraConfig = ''
