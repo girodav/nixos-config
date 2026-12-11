@@ -1,24 +1,35 @@
-host   := "rivendell"
-target := "girodav@" + host
+# Every recipe takes the host first: `just deploy gondor test`, `just status rivendell`.
 
-remote_flags := "--target-host " + target + " --build-host " + target + " --elevate=sudo"
+# Install over SSH via kexec (WIPES the boot disk in <host>/disko.nix), with the sops age key: just install gondor root@<ip>
+install host ip:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    d=$(mktemp -d); trap 'rm -rf "$d"' EXIT
+    mkdir -p "$d/var/lib/sops-nix"; cp ~/.config/sops/age/keys.txt "$d/var/lib/sops-nix/key.txt"; chmod 600 "$d/var/lib/sops-nix/key.txt"
+    nix run github:nix-community/nixos-anywhere -- --build-on-remote --extra-files "$d" --flake .#{{host}} {{ip}}
 
-# Install over SSH via kexec (WIPES the boot disk in rivendell/disko.nix): just install root@<ip>
-install ip:
-    nix run github:nix-community/nixos-anywhere -- --build-on-remote --flake .#{{host}} {{ip}}
+# Once per host that was installed before sops: put the age key there (before deploying the sops config)
+sops-key host:
+    ssh girodav@{{host}} 'sudo install -d -m 700 /var/lib/sops-nix && sudo install -m 600 /dev/stdin /var/lib/sops-nix/key.txt' < ~/.config/sops/age/keys.txt
 
-# Build and activate on the remote host: `just deploy` (switch) or `just deploy test` (reboot rolls back)
-deploy op="switch":
-    nix run nixpkgs#nixos-rebuild -- {{op}} --flake .#{{host}} {{remote_flags}}
+# Edit the encrypted secrets (sops looks elsewhere on macOS, so name the key file)
+secrets:
+    #!/usr/bin/env bash
+    export SOPS_AGE_KEY_FILE=~/.config/sops/age/keys.txt
+    exec nix run nixpkgs#sops -- secrets.yaml
+
+# Build and activate on the host: `just deploy gondor` (switch) or `just deploy gondor test` (reboot rolls back)
+deploy host op="switch":
+    nix run nixpkgs#nixos-rebuild -- {{op}} --flake .#{{host}} --target-host girodav@{{host}} --build-host girodav@{{host}} --elevate=sudo
 
 # Dry build (check for errors)
-dry:
+dry host:
     nix run nixpkgs#nixos-rebuild -- dry-build --flake .#{{host}}
 
-# Quick health check: pools, failed units, auto-upgrade, pending reboot, drive SMART status
-status:
+# Quick health check: pools, failed units, auto-upgrade, pending reboot, drive SMART status (written for rivendell)
+status host:
     #!/usr/bin/env bash
-    ssh {{target}} bash -s <<'EOF'
+    ssh girodav@{{host}} bash -s <<'EOF'
     echo "== pools"; zpool status -x
     echo "== failed units"; systemctl --failed --no-legend
     echo "== auto-upgrade"
