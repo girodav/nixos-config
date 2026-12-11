@@ -25,6 +25,12 @@ let
   alertUnit = pkgs.writeShellScript "alert-unit" ''
     ${pkgs.systemd}/bin/journalctl -u "$1" -n 8 --no-pager -o cat | ${alertBin} -s "unit $1 failed"
   '';
+
+  # Only units that exist on this host: a stub unit with just an OnFailure= would be broken.
+  watched = [ "nixos-upgrade" ]
+    ++ lib.optional config.services.sanoid.enable "sanoid"
+    ++ lib.optional config.services.zfs.autoScrub.enable "zfs-scrub"
+    ++ lib.optional config.services.smartd.enable "smartd";
 in
 {
   environment.systemPackages = [ alert ];
@@ -34,7 +40,7 @@ in
       Type = "oneshot";
       ExecStart = "${alertUnit} %i";
     };
-  } // lib.genAttrs [ "nixos-upgrade" "sanoid" "zfs-scrub" "smartd" ] (_: {
+  } // lib.genAttrs watched (_: {
     onFailure = [ "alert-failure@%n.service" ];
   });
 

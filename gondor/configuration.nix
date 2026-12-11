@@ -1,7 +1,7 @@
 { ... }:
 
 {
-  imports = [ ../common.nix ../maintenance.nix ];
+  imports = [ ../common.nix ../maintenance.nix ../alerts.nix ];
 
   networking.hostName = "gondor";
   time.timeZone = "Europe/Dublin";
