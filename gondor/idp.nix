@@ -6,6 +6,7 @@
 let
   zone = "giroserver.xyz"; # one wildcard certificate covers every service under it
   domain = "id.${zone}"; # its A record (DNS only, not proxied) points at gondor's LAN IP
+  tls = "tls /var/lib/acme/${zone}/cert.pem /var/lib/acme/${zone}/key.pem";
 in
 {
   sops.secrets = {
@@ -46,8 +47,20 @@ in
   services.caddy = {
     enable = true;
     virtualHosts.${domain}.extraConfig = ''
-      tls /var/lib/acme/${zone}/cert.pem /var/lib/acme/${zone}/key.pem
+      ${tls}
       reverse_proxy 127.0.0.1:1411
+    '';
+
+    # Incus UI with a trusted certificate. Caddy ends TLS, so certificate login only works directly
+    # on https://rivendell:8443; OIDC works here. Incus's own certificate is self-signed, hence the skip.
+    virtualHosts."incus.${zone}".extraConfig = ''
+      ${tls}
+      reverse_proxy https://rivendell:8443 {
+        header_up Host {host} # Incus builds its OIDC redirect from the Host it receives
+        transport http {
+          tls_insecure_skip_verify
+        }
+      }
     '';
   };
 
