@@ -41,6 +41,29 @@ Pools and datasets are created by hand and live in the pools themselves (propert
 
 `rivendell/samba.nix` shares `/tank/data` as `\\rivendell\data` (macOS: it shows in Finder's Network sidebar via Avahi, or Cmd-K `smb://rivendell.local/data`). Only `girodav` can connect, no guests. The Samba password is the `samba-girodav` secret (see Secrets) and is loaded into Samba's database at boot. Once, after the first mount: `sudo chown girodav: /tank/data` (ownership is stored in the dataset).
 
+## Login for the Incus UI (gondor)
+
+`gondor/idp.nix` runs [Pocket ID](https://pocket-id.org) (passkey-only OIDC provider) at `https://id.giroserver.xyz` behind Caddy. Passkeys need real HTTPS, so it gets a wildcard certificate for `*.giroserver.xyz` from Let's Encrypt through a Cloudflare DNS challenge (the box isn't reachable from the internet). Any later service under that name can reuse the same certificate by adding a Caddy virtual host.
+
+In Cloudflare: add an `A` record `id` pointing at gondor's LAN IP (**DNS only**, not proxied), and create an API token with `Zone:DNS:Edit` and `Zone:Zone:Read` for the `giroserver.xyz` zone.
+
+Secrets are in `secrets.yaml` (see Secrets): `pocket-id-encryption-key` (already generated) and `acme-dns` (replace the placeholder with `CLOUDFLARE_DNS_API_TOKEN=<token>` using `just secrets`).
+
+After deploying, open `https://id.giroserver.xyz/setup` to create your admin passkey, and add a second passkey on another device (a passkey in 1Password plus one that isn't, so one failure can't lock you out).
+
+Then add an OIDC client for Incus in Pocket ID. **Set its client ID to `incus`**: the matching `oidc.*` settings are already in `rivendell/incus.nix`, so a recreated client works without touching Incus.
+
+- **Public client** (no secret, PKCE): Incus sends an empty client secret.
+- **Callback URLs:** Incus builds the redirect as `https://<host as typed in the browser>/oidc/callback`, so register one per name you use, for example `https://rivendell:8443/oidc/callback`, `https://rivendell.local:8443/oidc/callback` and `https://<rivendell LAN IP>:8443/oidc/callback`.
+- **Restrict it to your user or a group.** Without an authorization backend (OpenFGA) every user who can log in through this client gets full admin on Incus.
+- The CLI (`incus remote add`) uses the device flow; Pocket ID advertises the device-code grant, but it hasn't been tested here.
+
+Deploy rivendell (the preseed applies the `oidc.*` settings when Incus starts, or run `sudo systemctl restart incus-preseed`), then log in from the Incus UI.
+
+If login fails with an audience error, `oidc.audience` in `incus.nix` is the first thing to change.
+
+Your existing Incus client certificate keeps working, so a down gondor does not lock you out.
+
 ## Day to day
 
 Run `just` to list the commands (`deploy`, `dry`, `status`).

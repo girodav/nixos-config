@@ -6,7 +6,13 @@
     enable = true;
     ui.enable = true; # https://rivendell:8443
     preseed = {
-      config."core.https_address" = ":8443";
+      config = {
+        "core.https_address" = ":8443";
+        # Login through Pocket ID on gondor (see README: the client there must have the ID "incus").
+        "oidc.issuer" = "https://id.giroserver.xyz";
+        "oidc.client.id" = "incus";
+        "oidc.audience" = "incus";
+      };
       networks = [{
         name = "incusbr0";
         type = "bridge";
