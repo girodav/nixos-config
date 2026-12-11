@@ -20,7 +20,6 @@ Shared bits (SSH, the `girodav` user, nix settings) are in `common.nix`. Every `
 4. Create the Incus dataset if it doesn't exist (`sudo zfs create -o mountpoint=legacy fast/incus`), then re-run the Incus preseed, which failed at boot because `fast` wasn't imported yet: `sudo systemctl restart incus-preseed`.
 5. If a pool still doesn't import or a deploy fails with a ZFS key error, look for datasets left over from a previous system (e.g. TrueNAS) with `zfs get -r -t filesystem,volume -o name,property,value encryption,keystatus,keylocation fast tank` and remove the ones you don't need.
 6. Another system that imported the pool may have reset dataset properties. After any such detour, check `zfs get -r -s local,received mountpoint fast tank` before deploying.
-7. Recreate the secrets (see Alerts and Samba): `/etc/pushover` and the Samba password.
 
 ## ZFS
 
@@ -40,12 +39,7 @@ Pools and datasets are created by hand and live in the pools themselves (propert
 
 ## Samba
 
-`rivendell/samba.nix` shares `/tank/data` (`tank/data`) as `\\rivendell\data` (macOS: it shows in Finder's Network sidebar via Avahi, or Cmd-K `smb://rivendell.local/data`). Only `girodav` can connect, no guests. The Samba password is separate from the login password and lives in Samba's database, so set it by hand (lost on a fresh install):
-
-```bash
-sudo smbpasswd -a girodav
-sudo chown girodav: /tank/data   # once; ownership is stored in the dataset
-```
+`rivendell/samba.nix` shares `/tank/data` as `\\rivendell\data` (macOS: it shows in Finder's Network sidebar via Avahi, or Cmd-K `smb://rivendell.local/data`). Only `girodav` can connect, no guests. The Samba password is the `samba-girodav` secret (see Secrets) and is loaded into Samba's database at boot. Once, after the first mount: `sudo chown girodav: /tank/data` (ownership is stored in the dataset).
 
 ## Day to day
 
@@ -55,11 +49,15 @@ Roll back from the boot menu, with `sudo nixos-rebuild switch --rollback`, or by
 
 ## Alerts (Pushover)
 
-`rivendell/alerts.nix` sends drive problems (smartd), ZFS events and failed units (`nixos-upgrade`, `sanoid`, `zfs-scrub`, `smartd`) through Pushover. The app token and your user key are secrets and are not in this repo. Create them by hand on the host (lost on a fresh install):
+`alerts.nix` is shared by every host and sends failed units through Pushover: `nixos-upgrade` everywhere, plus `sanoid`, `zfs-scrub`, `smartd` and ZFS events on rivendell. It uses the `pushover` secret (line 1: app token, line 2: user key). Check it with `echo test | sudo alert -s "alert test"`. Without the secret, alerts silently do nothing.
 
-```bash
-sudo install -m 0400 -o root /dev/stdin /etc/pushover   # line 1: app token, line 2: user key, then Ctrl-D
-echo test | sudo alert -s "alert test"                   # check it arrives
-```
+## Secrets
 
-Without the file, alerts silently do nothing.
+Secrets are encrypted in `secrets.yaml` ([sops](https://github.com/getsops/sops) + age), so they live in git. One age key encrypts everything (`.sops.yaml`); its private half (a post-quantum ML-KEM-768 + X25519 age key) is in `~/.config/sops/age/keys.txt` and on every host in `/var/lib/sops-nix/key.txt`. Hosts decrypt at activation into `/run/secrets`.
+
+- **The one thing to back up:** `~/.config/sops/age/keys.txt` (put it in 1Password). The secret values themselves don't need a backup: if the key is ever lost, make a new one, re-enter the secrets (`just secrets`) and redeploy.
+- **Add or change a secret:** `just secrets`, then declare it where it is used (`sops.secrets.<name> = { };`, read it from `config.sops.secrets.<name>.path`).
+- **Reinstall:** `just install <host> root@<ip>` puts the key on the new system, nothing to enter by hand.
+- **A host installed before sops:** run `just sops-key <host>` **before** merging or deploying the sops change, otherwise the host can't decrypt and its secrets are missing (alerts silent, Samba password unset).
+- The values in `secrets.yaml` start as placeholders: run `just secrets` and enter the real ones before deploying.
+
