@@ -43,14 +43,16 @@ Pools and datasets are created by hand and live in the pools themselves (propert
 
 ## Login for the Incus UI (gondor)
 
-`gondor/idp.nix` runs [Pocket ID](https://pocket-id.org) (passkey-only OIDC provider) behind Caddy. Passkeys need real HTTPS, so set `domain` in that file to a name you own, point its A record at gondor's LAN IP, and change `dnsProvider` if your DNS isn't Cloudflare (the certificate comes from a DNS challenge; the box isn't reachable from the internet).
+`gondor/idp.nix` runs [Pocket ID](https://pocket-id.org) (passkey-only OIDC provider) at `https://id.giroserver.xyz` behind Caddy. Passkeys need real HTTPS, so it gets a wildcard certificate for `*.giroserver.xyz` from Let's Encrypt through a Cloudflare DNS challenge (the box isn't reachable from the internet). Any later service under that name can reuse the same certificate by adding a Caddy virtual host.
+
+In Cloudflare: add an `A` record `id` pointing at gondor's LAN IP (**DNS only**, not proxied), and create an API token with `Zone:DNS:Edit` and `Zone:Zone:Read` for the `giroserver.xyz` zone.
 
 Secrets are in `secrets.yaml` (see Secrets): `pocket-id-encryption-key` (already generated) and `acme-dns` (replace the placeholder with `CLOUDFLARE_DNS_API_TOKEN=<token>` using `just secrets`).
 
-After deploying, open `https://<domain>/setup` to create your admin passkey, add an OIDC client for Incus (callback URL: `https://rivendell:8443/oidc/callback`; check Incus's OIDC docs for the exact value), then on rivendell:
+After deploying, open `https://id.giroserver.xyz/setup` to create your admin passkey, add an OIDC client for Incus (callback URL: `https://rivendell:8443/oidc/callback`; check Incus's OIDC docs for the exact value), then on rivendell:
 
 ```bash
-incus config set oidc.issuer=https://<domain> oidc.client.id=<client id> oidc.audience=<client id>
+incus config set oidc.issuer=https://id.giroserver.xyz oidc.client.id=<client id> oidc.audience=<client id>
 ```
 
 Your existing Incus client certificate keeps working, so a down gondor does not lock you out.

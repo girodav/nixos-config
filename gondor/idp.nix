@@ -1,10 +1,11 @@
-# OIDC provider for the Incus UI: Pocket ID behind Caddy, with a Let's Encrypt cert from a DNS
+# OIDC provider for the Incus UI: Pocket ID behind Caddy, with a wildcard Let's Encrypt cert from a DNS
 # challenge (the box is LAN-only, so HTTP validation can't work). Passkeys need real HTTPS.
 # Secrets (sops, see secrets.yaml): pocket-id-encryption-key and acme-dns.
 { config, ... }:
 
 let
-  domain = "id.example.com"; # CHANGE: a name you own; its A record points at gondor's LAN IP
+  zone = "giroserver.xyz"; # one wildcard certificate covers every service under it
+  domain = "id.${zone}"; # its A record (DNS only, not proxied) points at gondor's LAN IP
 in
 {
   sops.secrets = {
@@ -26,8 +27,9 @@ in
 
   security.acme = {
     acceptTerms = true;
-    certs.${domain} = {
-      dnsProvider = "cloudflare"; # CHANGE if your DNS is elsewhere (any lego provider)
+    certs.${zone} = {
+      extraDomainNames = [ "*.${zone}" ];
+      dnsProvider = "cloudflare";
       environmentFile = config.sops.secrets.acme-dns.path; # CLOUDFLARE_DNS_API_TOKEN=...
       group = config.services.caddy.group;
       reloadServices = [ "caddy.service" ];
@@ -37,7 +39,7 @@ in
   services.caddy = {
     enable = true;
     virtualHosts.${domain}.extraConfig = ''
-      tls /var/lib/acme/${domain}/cert.pem /var/lib/acme/${domain}/key.pem
+      tls /var/lib/acme/${zone}/cert.pem /var/lib/acme/${zone}/key.pem
       reverse_proxy 127.0.0.1:1411
     '';
   };
