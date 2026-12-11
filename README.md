@@ -49,11 +49,22 @@ In Cloudflare: add an `A` record `id` pointing at gondor's LAN IP (**DNS only**,
 
 Secrets are in `secrets.yaml` (see Secrets): `pocket-id-encryption-key` (already generated) and `acme-dns` (replace the placeholder with `CLOUDFLARE_DNS_API_TOKEN=<token>` using `just secrets`).
 
-After deploying, open `https://id.giroserver.xyz/setup` to create your admin passkey, add an OIDC client for Incus (callback URL: `https://rivendell:8443/oidc/callback`; check Incus's OIDC docs for the exact value), then on rivendell:
+After deploying, open `https://id.giroserver.xyz/setup` to create your admin passkey, and add a second passkey on another device (a passkey in 1Password plus one that isn't, so one failure can't lock you out).
+
+Then add an OIDC client for Incus in Pocket ID:
+
+- **Public client** (no secret, PKCE): Incus sends an empty client secret.
+- **Callback URLs:** Incus builds the redirect as `https://<host as typed in the browser>/oidc/callback`, so register one per name you use, for example `https://rivendell:8443/oidc/callback`, `https://rivendell.local:8443/oidc/callback` and `https://<rivendell LAN IP>:8443/oidc/callback`.
+- **Restrict it to your user or a group.** Without an authorization backend (OpenFGA) every user who can log in through this client gets full admin on Incus.
+- The CLI (`incus remote add`) uses the device flow; Pocket ID advertises the device-code grant, but it hasn't been tested here.
+
+Then on rivendell:
 
 ```bash
 incus config set oidc.issuer=https://id.giroserver.xyz oidc.client.id=<client id> oidc.audience=<client id>
 ```
+
+If login fails with an audience error, `oidc.audience` is the first thing to change.
 
 Your existing Incus client certificate keeps working, so a down gondor does not lock you out.
 
