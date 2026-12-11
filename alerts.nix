@@ -1,17 +1,17 @@
-# Pushover alerts. The app token and user key are the secrets: create /etc/pushover by hand
-# (root, 0400, line 1 = app token, line 2 = user key), see README.
+# Pushover alerts. The app token and user key are the sops secret `pushover`
+# (line 1 = app token, line 2 = user key), see README.
 { config, lib, pkgs, ... }:
 
 let
   # Reads a mail-style message on stdin ("-s subject" optional) and sends it through Pushover.
-  # Plugs into smartd and ZED, which think they are talking to a mailer. No /etc/pushover: silently does nothing.
+  # Plugs into smartd and ZED, which think they are talking to a mailer. No secret file: silently does nothing.
   # The secrets go through curl's config on stdin so they never show up in `ps`.
   alert = pkgs.writeShellScriptBin "alert" ''
     subject=""
     while getopts "s:i:" o; do [ "$o" = s ] && subject=$OPTARG; done
     body=$(cat)
     [ -n "$body" ] || body="(no details)"
-    { read -r app; read -r user; } 2>/dev/null < /etc/pushover || exit 0
+    { read -r app; read -r user; } 2>/dev/null < ${config.sops.secrets.pushover.path} || exit 0
     title="${config.networking.hostName}: $subject"
     printf 'data-urlencode = "token=%s"\ndata-urlencode = "user=%s"\n' "$app" "$user" \
       | ${pkgs.curl}/bin/curl -fsS --max-time 10 --config - \
@@ -33,6 +33,8 @@ let
     ++ lib.optional config.services.smartd.enable "smartd";
 in
 {
+  sops.secrets.pushover = { };
+
   environment.systemPackages = [ alert ];
 
   systemd.services = {

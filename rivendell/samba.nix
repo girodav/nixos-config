@@ -1,8 +1,7 @@
 # SMB share for tank/data, readable and writable by one user only.
-# The Samba password is a secret and lives in Samba's own database: set it by hand with
-# `sudo smbpasswd -a girodav` (lost on a fresh install), see README.
+# The Samba password is the sops secret `samba-girodav`; it is loaded into Samba's database at boot.
 # Ownership of /tank/data lives in the dataset: `sudo chown girodav: /tank/data` once.
-{ ... }:
+{ config, ... }:
 
 {
   services.samba = {
@@ -35,6 +34,19 @@
         <name replace-wildcards="yes">%h</name>
         <service><type>_smb._tcp</type><port>445</port></service>
       </service-group>
+    '';
+  };
+
+  sops.secrets.samba-girodav.restartUnits = [ "samba-girodav-password.service" ];
+
+  # smbpasswd -a also updates an existing user, so this is safe on every boot.
+  systemd.services.samba-girodav-password = {
+    wantedBy = [ "multi-user.target" ];
+    before = [ "samba-smbd.service" ];
+    serviceConfig = { Type = "oneshot"; RemainAfterExit = true; };
+    script = ''
+      pw=$(cat ${config.sops.secrets.samba-girodav.path})
+      printf '%s\n%s\n' "$pw" "$pw" | ${config.services.samba.package}/bin/smbpasswd -a -s girodav
     '';
   };
 }

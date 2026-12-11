@@ -1,8 +1,22 @@
 # Every recipe takes the host first: `just deploy gondor test`, `just status rivendell`.
 
-# Install over SSH via kexec (WIPES the boot disk in <host>/disko.nix): just install gondor root@<ip>
+# Install over SSH via kexec (WIPES the boot disk in <host>/disko.nix), with the sops age key: just install gondor root@<ip>
 install host ip:
-    nix run github:nix-community/nixos-anywhere -- --build-on-remote --flake .#{{host}} {{ip}}
+    #!/usr/bin/env bash
+    set -euo pipefail
+    d=$(mktemp -d); trap 'rm -rf "$d"' EXIT
+    mkdir -p "$d/var/lib/sops-nix"; cp ~/.config/sops/age/keys.txt "$d/var/lib/sops-nix/key.txt"; chmod 600 "$d/var/lib/sops-nix/key.txt"
+    nix run github:nix-community/nixos-anywhere -- --build-on-remote --extra-files "$d" --flake .#{{host}} {{ip}}
+
+# Once per host that was installed before sops: put the age key there (before deploying the sops config)
+sops-key host:
+    ssh girodav@{{host}} 'sudo install -d -m 700 /var/lib/sops-nix && sudo install -m 600 /dev/stdin /var/lib/sops-nix/key.txt' < ~/.config/sops/age/keys.txt
+
+# Edit the encrypted secrets (sops looks elsewhere on macOS, so name the key file)
+secrets:
+    #!/usr/bin/env bash
+    export SOPS_AGE_KEY_FILE=~/.config/sops/age/keys.txt
+    exec nix run nixpkgs#sops -- secrets.yaml
 
 # Build and activate on the host: `just deploy gondor` (switch) or `just deploy gondor test` (reboot rolls back)
 deploy host op="switch":

@@ -22,4 +22,11 @@
   };
 
   nix.settings.experimental-features = [ "nix-command" "flakes" ];
+
+  # Secrets: encrypted in secrets.yaml, decrypted at activation with the age key placed on the host
+  # by `just install` (or `just sops-key <host>` once). Declare each secret where it is used.
+  sops = {
+    defaultSopsFile = ./secrets.yaml;
+    age.keyFile = "/var/lib/sops-nix/key.txt";
+  };
 }
