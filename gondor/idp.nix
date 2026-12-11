@@ -56,6 +56,7 @@ in
     virtualHosts."incus.${zone}".extraConfig = ''
       ${tls}
       reverse_proxy https://rivendell:8443 {
+        header_up Host {host} # Incus builds its OIDC redirect from the Host it receives
         transport http {
           tls_insecure_skip_verify
         }
