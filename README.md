@@ -55,7 +55,7 @@ Roll back from the boot menu, with `sudo nixos-rebuild switch --rollback`, or by
 
 ## Alerts (Pushover)
 
-`rivendell/alerts.nix` sends drive problems (smartd), ZFS events and failed units (`nixos-upgrade`, `sanoid`, `zfs-scrub`, `smartd`) through Pushover. The app token and your user key are secrets and are not in this repo. Create them by hand on the host (lost on a fresh install):
+`alerts.nix` is shared by every host and sends failed units through Pushover: `nixos-upgrade` everywhere, plus `sanoid`, `zfs-scrub`, `smartd` and ZFS events on rivendell. The app token and your user key are secrets and are not in this repo. Create them by hand on **each host** (lost on a fresh install):
 
 ```bash
 sudo install -m 0400 -o root /dev/stdin /etc/pushover   # line 1: app token, line 2: user key, then Ctrl-D
