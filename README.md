@@ -51,20 +51,16 @@ Secrets are in `secrets.yaml` (see Secrets): `pocket-id-encryption-key` (already
 
 After deploying, open `https://id.giroserver.xyz/setup` to create your admin passkey, and add a second passkey on another device (a passkey in 1Password plus one that isn't, so one failure can't lock you out).
 
-Then add an OIDC client for Incus in Pocket ID:
+Then add an OIDC client for Incus in Pocket ID. **Set its client ID to `incus`**: the matching `oidc.*` settings are already in `rivendell/incus.nix`, so a recreated client works without touching Incus.
 
 - **Public client** (no secret, PKCE): Incus sends an empty client secret.
 - **Callback URLs:** Incus builds the redirect as `https://<host as typed in the browser>/oidc/callback`, so register one per name you use, for example `https://rivendell:8443/oidc/callback`, `https://rivendell.local:8443/oidc/callback` and `https://<rivendell LAN IP>:8443/oidc/callback`.
 - **Restrict it to your user or a group.** Without an authorization backend (OpenFGA) every user who can log in through this client gets full admin on Incus.
 - The CLI (`incus remote add`) uses the device flow; Pocket ID advertises the device-code grant, but it hasn't been tested here.
 
-Then on rivendell:
+Deploy rivendell (the preseed applies the `oidc.*` settings when Incus starts, or run `sudo systemctl restart incus-preseed`), then log in from the Incus UI.
 
-```bash
-incus config set oidc.issuer=https://id.giroserver.xyz oidc.client.id=<client id> oidc.audience=<client id>
-```
-
-If login fails with an audience error, `oidc.audience` is the first thing to change.
+If login fails with an audience error, `oidc.audience` in `incus.nix` is the first thing to change.
 
 Your existing Incus client certificate keeps working, so a down gondor does not lock you out.
 
