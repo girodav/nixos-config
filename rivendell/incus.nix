@@ -4,7 +4,7 @@
   # Incus on ZFS dataset fast/incus (create it first: `zfs create fast/incus`).
   virtualisation.incus = {
     enable = true;
-    ui.enable = true; # https://rivendell:8443
+    ui.enable = true; # https://incus.giroserver.xyz (via gondor), or https://rivendell:8443
     preseed = {
       config = {
         "core.https_address" = ":8443";

@@ -54,11 +54,11 @@ After deploying, open `https://id.giroserver.xyz/setup` to create your admin pas
 Then add an OIDC client for Incus in Pocket ID. **Set its client ID to `incus`**: the matching `oidc.*` settings are already in `rivendell/incus.nix`, so a recreated client works without touching Incus.
 
 - **Public client** (no secret, PKCE): Incus sends an empty client secret.
-- **Callback URLs:** Incus builds the redirect as `https://<host as typed in the browser>/oidc/callback`, so register one per name you use, for example `https://rivendell:8443/oidc/callback`, `https://rivendell.local:8443/oidc/callback` and `https://<rivendell LAN IP>:8443/oidc/callback`.
+- **Callback URLs:** Incus builds the redirect as `https://<host as typed in the browser>/oidc/callback`, so register one per name you use: `https://incus.giroserver.xyz/oidc/callback` (the normal way in, through Caddy on gondor) and, as a fallback, `https://rivendell:8443/oidc/callback`.
 - **Restrict it to your user or a group.** Without an authorization backend (OpenFGA) every user who can log in through this client gets full admin on Incus.
 - The CLI (`incus remote add`) uses the device flow; Pocket ID advertises the device-code grant, but it hasn't been tested here.
 
-Deploy rivendell (the preseed applies the `oidc.*` settings when Incus starts, or run `sudo systemctl restart incus-preseed`), then log in from the Incus UI.
+The Incus UI is at `https://incus.giroserver.xyz`: Caddy on gondor proxies it to `https://rivendell:8443` and skips verifying Incus's self-signed certificate on that LAN hop. It needs a DNS record for `incus.giroserver.xyz` pointing at gondor (a wildcard `*` A record covers every future service) and gondor must resolve `rivendell` (check `getent hosts rivendell` on gondor; otherwise put rivendell's reserved LAN IP in `idp.nix`). Client-certificate login (the CLI) doesn't pass through the proxy, so keep using `https://rivendell:8443` for that. Deploy gondor and rivendell, then log in from the UI.
 
 If login fails with an audience error, `oidc.audience` in `incus.nix` is the first thing to change.
 
