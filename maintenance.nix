@@ -1,10 +1,10 @@
-{ ... }:
+{ config, ... }:
 
 {
   # Daily pull of main from GitHub (lock is bumped by PRs); no auto reboot.
   system.autoUpgrade = {
     enable = true;
-    flake = "github:girodav/nixos-config#rivendell";
+    flake = "github:girodav/nixos-config#${config.networking.hostName}";
     upgrade = false; # flake: honour the repo's flake.lock, no --upgrade
     dates = "04:00";
     randomizedDelaySec = "30min";

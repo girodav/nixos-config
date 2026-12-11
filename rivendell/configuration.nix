@@ -1,7 +1,7 @@
 { pkgs, ... }:
 
 {
-  imports = [ ../common.nix ./storage.nix ./networking.nix ./incus.nix ./samba.nix ./maintenance.nix ./alerts.nix ];
+  imports = [ ../common.nix ../maintenance.nix ./storage.nix ./networking.nix ./incus.nix ./samba.nix ./alerts.nix ];
 
   networking.hostName = "rivendell";
   networking.hostId = "8f3a2b1c"; # required by ZFS; unique per machine
