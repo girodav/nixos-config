@@ -1,24 +1,21 @@
-host   := "rivendell"
-target := "girodav@" + host
+# Every recipe takes the host first: `just deploy gondor test`, `just status rivendell`.
 
-remote_flags := "--target-host " + target + " --build-host " + target + " --elevate=sudo"
-
-# Install over SSH via kexec (WIPES the boot disk in rivendell/disko.nix): just install root@<ip>
-install ip:
+# Install over SSH via kexec (WIPES the boot disk in <host>/disko.nix): just install gondor root@<ip>
+install host ip:
     nix run github:nix-community/nixos-anywhere -- --build-on-remote --flake .#{{host}} {{ip}}
 
-# Build and activate on the remote host: `just deploy` (switch) or `just deploy test` (reboot rolls back)
-deploy op="switch":
-    nix run nixpkgs#nixos-rebuild -- {{op}} --flake .#{{host}} {{remote_flags}}
+# Build and activate on the host: `just deploy gondor` (switch) or `just deploy gondor test` (reboot rolls back)
+deploy host op="switch":
+    nix run nixpkgs#nixos-rebuild -- {{op}} --flake .#{{host}} --target-host girodav@{{host}} --build-host girodav@{{host}} --elevate=sudo
 
 # Dry build (check for errors)
-dry:
+dry host:
     nix run nixpkgs#nixos-rebuild -- dry-build --flake .#{{host}}
 
-# Quick health check: pools, failed units, auto-upgrade, pending reboot, drive SMART status
-status:
+# Quick health check: pools, failed units, auto-upgrade, pending reboot, drive SMART status (written for rivendell)
+status host:
     #!/usr/bin/env bash
-    ssh {{target}} bash -s <<'EOF'
+    ssh girodav@{{host}} bash -s <<'EOF'
     echo "== pools"; zpool status -x
     echo "== failed units"; systemctl --failed --no-legend
     echo "== auto-upgrade"

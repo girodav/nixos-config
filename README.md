@@ -5,7 +5,7 @@ NixOS config for my home servers:
 - `rivendell`: all-in-one NAS, container and experiment server.
 - `gondor`: N100 mini PC, one disk, only SSH access for now (`gondor/`).
 
-Shared bits (SSH, the `girodav` user, nix settings) are in `common.nix`. The `just` recipes target `rivendell` by default; use `just --set host gondor deploy` (or `install`, `dry`, `status`) for another host.
+Shared bits (SSH, the `girodav` user, nix settings) are in `common.nix`. Every `just` recipe takes the host first: `just deploy gondor`, `just deploy rivendell test`, `just dry gondor`, `just status rivendell`, `just install gondor root@<ip>`.
 
 ## Install (kexec via nixos-anywhere)
 
@@ -13,7 +13,7 @@ Shared bits (SSH, the `girodav` user, nix settings) are in `common.nix`. The `ju
 2. Boot any Linux with root SSH, then:
 
    ```bash
-   just install root@<ip>
+   just install <host> root@<ip>
    ```
 
 3. After first boot, import the existing pools once so the hostid matches: `sudo zpool import -f fast` and `sudo zpool import -f tank`. (On a fresh install this has to be done by hand: until then boot-time units that need the pools fail once.)
